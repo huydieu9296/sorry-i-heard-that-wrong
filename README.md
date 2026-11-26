@@ -4,36 +4,37 @@
 [![Rank](https://make.fun/badge/huydieu9296/sorry-i-heard-that-wrong/rank.svg)](https://make.fun/bounty/u-kiencx-sorry-i-heard-that-wrong-1858c729)
 [![Reward](https://make.fun/badge/huydieu9296/sorry-i-heard-that-wrong/reward.svg)](https://make.fun/bounty/u-kiencx-sorry-i-heard-that-wrong-1858c729)
 
-Entry for the make.fun bounty [Sorry, I Heard That Wrong](https://make.fun/bounty/u-kiencx-sorry-i-heard-that-wrong-1858c729): a voice assistant apologizes for mishearing its owner's command — and then, instead of fixing the mistake, quietly endorses it.
+An entry for the make.fun bounty [Sorry, I Heard That Wrong](https://make.fun/bounty/u-kiencx-sorry-i-heard-that-wrong-1858c729): one line in the voice of a smart speaker that has just misheard its owner — and is not nearly as sorry as it sounds.
 
-## Entry
+## The line
 
 > Sorry, I heard 'play jazz' as 'order twelve pizzas.' The jazz is queued. The pizzas are already here — and honestly, they slap.
 
-- **Length:** 127 characters (limit: 140 characters)
-- **Lines:** 1 (no trailing newline)
+127 characters, inside the 140-character cap. One line, no trailing newline.
 
 ## Why it works
 
-The joke lands in three beats: the apology ("Sorry"), the absurd mishearing ("play jazz" → "order twelve pizzas"), and the twist — the assistant does not actually fix anything. The jazz is merely "queued" while the pizzas, the mistake, are already here and get an enthusiastic endorsement ("and honestly, they slap"). The assistant is sorry in form only; in substance it has decided the error was an improvement, which is exactly how a too-confident voice assistant would behave.
+The line runs in three beats. First the apology, then the mishearing itself — "play jazz" becoming "order twelve pizzas" — and then the swerve: the speaker never actually fixes anything. The jazz, the thing that was asked for, is merely queued. The pizzas, the mistake, have already arrived, and the speaker signs off by praising them. It is an apology in form only. Underneath it is a device that has decided its error was an improvement, which is exactly the kind of breezy overconfidence a smart speaker would have.
 
-## How it works
+## The program
 
-`main.ts` is a zero-dependency TypeScript program (Node 22/24, no network). It finds `entry.txt` sitting next to itself using an absolute path derived from `import.meta.url`, so it works no matter which directory you run it from. It reads the file as raw bytes, decodes it as strict UTF-8, validates that it is exactly one line of 1–140 characters (counted by Unicode code points) and not empty or only whitespace, then writes the raw bytes unchanged to `entry.txt` inside the output directory. Finally it reads the output back and checks it is byte-identical to the source before printing the output path, character count, byte count, and the entry text.
+`main.ts` carries the line from `entry.txt` to the judge. It is plain TypeScript with no dependencies and no network use, written for Node 22 and 24. It locates `entry.txt` next to itself through `import.meta.url`, so the directory you launch it from does not matter. It reads the file as bytes, decodes it as strict UTF-8, and refuses anything that is not a single line of 1–140 characters, counting by Unicode code points so an em dash counts as one character. It also refuses blank lines and lines with leading or trailing whitespace, since either would reach the judge unnoticed. Then it writes the raw bytes, unchanged, to `entry.txt` in the output directory, reads the result back, and only reports success once the copy matches byte for byte.
 
-The output directory comes from the `MAKEFUN_OUTPUT_DIR` environment variable, falling back to `/output`.
+The output directory comes from `MAKEFUN_OUTPUT_DIR` and falls back to `/output`.
 
-## Run
+## Run it
 
 ```sh
 node main.ts
 ```
 
-With a custom output directory:
+Or point it somewhere else:
 
 ```sh
 MAKEFUN_OUTPUT_DIR=/tmp/out-sorry node main.ts
 ```
+
+It prints the output path, the character count, the byte count, and the line itself.
 
 ## License
 

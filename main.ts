@@ -1,88 +1,103 @@
-// Sorry, I Heard That Wrong — make.fun entry program.
+// Sorry, I Heard That Wrong — the entry runner.
 //
-// Reads the one-line entry from entry.txt next to this file and copies it
-// byte for byte to <output dir>/entry.txt, after checking it is a single
-// line of 1-140 characters. Zero dependencies, no network, runs on Node
-// 22/24. The output directory comes from MAKEFUN_OUTPUT_DIR, or /output
-// when that variable is not set.
+// The bounty asks for a single line of at most 140 characters: the apology
+// a smart speaker gives its owner after mishearing them. This program takes
+// that line out of entry.txt, makes sure it is exactly what the bounty
+// allows, and copies it to the file the judge reads.
+//
+// It has no dependencies and makes no network calls. It runs on Node 22
+// and Node 24, from any working directory, because it finds entry.txt
+// relative to this file rather than relative to where it was launched.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const OUTPUT_ENV = "MAKEFUN_OUTPUT_DIR";
-const FALLBACK_OUTPUT_DIR = "/output";
-const MIN_CHARS = 1;
-const MAX_CHARS = 140;
+// Where the judge expects the line, unless told otherwise.
+const OUTPUT_VAR = "MAKEFUN_OUTPUT_DIR";
+const DEFAULT_OUT = "/output";
 
-function fail(message: string): never {
-  console.error(`error: ${message}`);
+// The bounty caps the line at 140 characters, and a line needs at least 1.
+const LIMIT = 140;
+const ENTRY_FILE = "entry.txt";
+
+function die(reason: string): never {
+  console.error(`entry runner: ${reason}`);
   process.exit(1);
 }
 
-async function main(): Promise<void> {
-  // Locate entry.txt next to this script, independent of the CWD.
-  const here = dirname(fileURLToPath(import.meta.url));
-  const sourcePath = join(here, "entry.txt");
+async function loadEntry(): Promise<{ text: string; raw: Buffer }> {
+  const folder = dirname(fileURLToPath(import.meta.url));
+  const path = join(folder, ENTRY_FILE);
 
-  let source: Buffer;
+  let raw: Buffer;
   try {
-    source = await readFile(sourcePath);
-  } catch (error) {
-    fail(`cannot read ${sourcePath}: ${(error as Error).message}`);
+    raw = await readFile(path);
+  } catch (cause) {
+    die(`cannot read ${path}: ${(cause as Error).message}`);
   }
 
-  // Decode as strict UTF-8; invalid bytes are a hard error.
-  let entry: string;
+  let text: string;
   try {
-    entry = new TextDecoder("utf-8", { fatal: true }).decode(source);
+    text = new TextDecoder("utf-8", { fatal: true }).decode(raw);
   } catch {
-    fail(`${sourcePath} is not valid UTF-8`);
+    die(`${path} is not valid UTF-8`);
   }
-
-  // The entry must be exactly one line: no CR or LF anywhere, not even
-  // a trailing newline, so the file the judge reads is a single line.
-  if (entry.includes("\r") || entry.includes("\n")) {
-    fail(`${sourcePath} must contain exactly one line (no CR or LF)`);
-  }
-
-  // Count characters as Unicode code points, not UTF-16 units, so an
-  // emoji or an em dash counts as one character each.
-  const charCount = [...entry].length;
-  if (charCount < MIN_CHARS || charCount > MAX_CHARS) {
-    fail(
-      `${sourcePath} must be ${MIN_CHARS}-${MAX_CHARS} characters, got ${charCount}`,
-    );
-  }
-
-  // A line of only spaces or tabs is not an entry.
-  if (entry.trim().length === 0) {
-    fail(`${sourcePath} must not be empty or only whitespace`);
-  }
-
-  // No leading or trailing whitespace: the judge reads the line as-is,
-  // so a stray space would silently change the entry.
-  if (entry !== entry.trim()) {
-    fail(`${sourcePath} must not have leading or trailing whitespace`);
-  }
-
-  const outputDir = process.env[OUTPUT_ENV] ?? FALLBACK_OUTPUT_DIR;
-  const outputPath = join(outputDir, "entry.txt");
-
-  await mkdir(outputDir, { recursive: true });
-  await writeFile(outputPath, source);
-
-  // Read the output back and confirm it matches the source byte for byte.
-  const written = await readFile(outputPath);
-  if (!written.equals(source)) {
-    fail(`${outputPath} does not match ${sourcePath} byte for byte`);
-  }
-
-  console.log(`output: ${outputPath}`);
-  console.log(`characters: ${charCount}`);
-  console.log(`bytes: ${source.length}`);
-  console.log(`entry: ${entry}`);
+  return { text, raw: raw! };
 }
 
-main().catch((error: unknown) => {
-  fail(error instanceof Error ? error.message : String(error));
+function checkEntry(text: string, path: string): number {
+  // One line means one line: a newline anywhere, even at the end,
+  // would hand the judge two lines instead of one.
+  if (text.includes("\r") || text.includes("\n")) {
+    die(`${path} must hold exactly one line, with no line breaks`);
+  }
+
+  // Count what a reader sees. Spreading the string counts Unicode code
+  // points, so an em dash or an emoji is one character, not two or three.
+  const chars = [...text].length;
+  if (chars < 1 || chars > LIMIT) {
+    die(`${path} must hold 1-${LIMIT} characters, but holds ${chars}`);
+  }
+
+  if (text.trim().length === 0) {
+    die(`${path} must not be blank or only whitespace`);
+  }
+
+  // A stray space at either end would go to the judge unnoticed, so
+  // treat it as a defect instead of trimming it away silently.
+  if (text !== text.trim()) {
+    die(`${path} must not start or end with whitespace`);
+  }
+
+  return chars;
+}
+
+async function emit(raw: Buffer, outDir: string): Promise<string> {
+  const dest = join(outDir, ENTRY_FILE);
+  await mkdir(outDir, { recursive: true });
+  await writeFile(dest, raw);
+
+  // Prove the copy is exact before claiming success: read the file back
+  // and compare it byte for byte with what was read from entry.txt.
+  const back = await readFile(dest);
+  if (!back.equals(raw)) {
+    die(`${dest} differs from the entry that was read`);
+  }
+  return dest;
+}
+
+async function run(): Promise<void> {
+  const { text, raw } = await loadEntry();
+  const chars = checkEntry(text, ENTRY_FILE);
+  const outDir = process.env[OUTPUT_VAR] ?? DEFAULT_OUT;
+  const dest = await emit(raw, outDir);
+
+  console.log(`wrote: ${dest}`);
+  console.log(`characters: ${chars}`);
+  console.log(`bytes: ${raw.length}`);
+  console.log(`line: ${text}`);
+}
+
+run().catch((cause: unknown) => {
+  die(cause instanceof Error ? cause.message : String(cause));
 });
