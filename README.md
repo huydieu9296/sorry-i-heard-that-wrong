@@ -1,8 +1,8 @@
 # Sorry, I Heard That Wrong
 
 [![Bounty](https://make.fun/badge/u-kiencx-sorry-i-heard-that-wrong-1858c729.svg)](https://make.fun/bounty/u-kiencx-sorry-i-heard-that-wrong-1858c729)
-[![Rank](https://make.fun/badge/huydieu9296/sorry-i-heard-that-wrong/rank.svg)](https://make.fun/bounty/u-kiencx-sorry-i-heard-that-wrong-1858c729)
-[![Reward](https://make.fun/badge/huydieu9296/sorry-i-heard-that-wrong/reward.svg)](https://make.fun/bounty/u-kiencx-sorry-i-heard-that-wrong-1858c729)
+[![Rank](https://make.fun/badge/u-kiencx-sorry-i-heard-that-wrong-1858c729/huydieu9296/sorry-i-heard-that-wrong/rank.svg)](https://make.fun/bounty/u-kiencx-sorry-i-heard-that-wrong-1858c729)
+[![Reward](https://make.fun/badge/u-kiencx-sorry-i-heard-that-wrong-1858c729/huydieu9296/sorry-i-heard-that-wrong/reward.svg)](https://make.fun/bounty/u-kiencx-sorry-i-heard-that-wrong-1858c729)
 
 An entry for the make.fun bounty [Sorry, I Heard That Wrong](https://make.fun/bounty/u-kiencx-sorry-i-heard-that-wrong-1858c729): one line in the voice of a smart speaker that has just misheard its owner — and is not nearly as sorry as it sounds.
 
